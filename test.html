@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.1.9/p5.min.js"></script>
+    <script src="https://unpkg.com/ml5@0.12.2/dist/ml5.min.js"></script>
+
+</head>
+<body style="background-color: blanchedalmond;">
+  <script>
+    //Objetos
+    let shapeClassifier 
+    let canvas      
+    let resultDiv
+    let inputImage
+    let clearButton
+     
+    //lA FUNCION SETUP SE EJECUTA UNA VEZ CUANDO SE INICIA EL PROGRAMA
+    function setup(){ //SETUP SOLO SE HACE 1 VEZ AL INICIO DEL PROGRAMA
+      //inputs de entrenamiento 64 x 64 x 4 (RGBA)
+      canvas = createCanvas(400,400)
+
+      // Configuración de la red neuronal
+      let options = {
+        inputs: [64,64,4], // ancho, alto y canales RGBA
+        task: 'imageClassification', //Tarea de clasificación de imágenes
+      }
+
+      // Crear red neuronal
+      shapeClassifier = ml5.neuralNetwork(options) //Crear red neuronal con la configuración definida
+
+      //Ubicaciones de nuestro modelo ya entrenado 
+      const modelDetails = { // Ubicaciones de nuestro modelo ya entrenado
+        model: 'mymodel/model.json',         // Modelo con la arquitectura de la red neuronal
+        metadata: 'mymodel/model_meta.json', // Metadata con información sobre el modelo, como las etiquetas de clasificación y la arquitectura de la red neuronal
+        weights: 'mymodel/model.weights.bin' // Ubicaciones de nuestro modelo ya entrenado
+      } 
+
+      //Canvas blanco 
+      background(255) //Fondo blanco para dibujar
+
+      //Boton reset
+      clearButton = createButton('Limpiar Canvas')  //Crear botón para limpiar el canvas
+      clearButton.mousePressed(cleanCanvas) //Limpiar el canvas al hacer click
+    
+      //Texto inicial en el DIV 
+      resultDiv = createDiv('Modelo cargado correctamente') //Crear un div para mostrar el resultado de la clasificación
+    
+      //Enviar los datos para su analisis
+      inputImage = createGraphics(64,64) //Crear un gráfico para procesar la imagen de entrada
+
+      //Cargar el modelo ya entrenado
+      shapeClassifier.load(modelDetails,modelLoaded) //Cargar el modelo ya entrenado y ejecutar la función modelLoaded cuando se haya cargado correctamente
+    
+    
+    
+    }//setup
+
+    function modelLoaded(){ //Función que se ejecuta cuando el modelo se ha cargado correctamente
+      //Otros procesos
+      clasifyImage() //Clasificar la imagen dibujada en el canvas
+    }
+
+    //Analizar la imagen dibujada en el canvas
+    function classifyImage(){ //Función para clasificar la imagen dibujada en el canvas
+      //Copiar el contenido del canvas al gráfico de entrada
+      inputImage.copy(canvas, 0, 0,400 , 400, 0, 0, 64, 64) //Copiar el contenido del canvas al gráfico de entrada y redimensionarlo a 64x64 píxeles
+      shapeClassifier.classify({image: inputImage}, gotResult) //Clasificar la imagen utilizando la red neuronal y ejecutar la función gotResult con el resultado de la clasificación
+    }
+
+    function gotResult(error, results){ //Función que se ejecuta cuando se obtiene el resultado de la clasificación
+      if(error){ //Si hay un error en la clasificación
+        console.error(error) //Mostrar el error en la consola
+        return
+      }
+      
+      //No hay error...
+      let descripcion = results[0].label //Obtener la etiqueta de clasificación del resultado
+      let confianza = results[0].confidence //Obtener la confianza de la clasificación del resultado
+    
+      resultDiv.html(`${descripcion} - Confianza: ${confianza}`) //Mostrar el resultado de la clasificación en el div
+   
+      classifyImage() //Clasificar la imagen nuevamente para obtener resultados en tiempo real mientras se dibuja en el canvas
+    }
+
+    function cleanCanvas(){
+      background(255) //Fondo blanco para dibujar
+    }
+
+    //Pintar sobre el canvas 
+    function draw(){
+      //Boton primario
+      if(mouseIsPressed){ //Si el mouse está presionado
+      strokeWeight(8) //Grosor del trazo
+      line(mouseX, mouseY, pmouseX, pmouseY) //Dibujar línea entre la posición actual del mouse y la posición anterior
+      }
+    }
+
+  </script>
+</body>
+</html> 
